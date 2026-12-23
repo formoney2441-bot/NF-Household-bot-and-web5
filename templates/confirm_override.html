@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Confirm Duplicate Assignment · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">Duplicate assignment found</p><h1>Assign to another user too?</h1></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('user_detail', user_id=target.id) }}">← Back to User</a>
+    <a class="btn" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+  </div>
+</header>
+
+<section class="panel danger-panel">
+  <div class="panel-head"><h2>These email(s) are already assigned</h2><span class="badge pending">Need confirmation</span></div>
+  <p class="muted">If you continue, these emails will also be assigned to <strong>@{{ target.username }}</strong> with expiry <strong>{{ expiry }}</strong>. Existing owners and their assignments will be preserved.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Email</th><th>Existing Owner</th><th>Current Expiry</th></tr></thead>
+      <tbody>
+      {% for row in duplicates %}
+      <tr><td><code>{{ row.email_norm }}</code></td><td>{{ row.owner_label }}<small>{{ row.username }}{% if row.full_name %} · {{ row.full_name }}{% endif %}</small></td><td>{{ row.expiry_date }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="button-row top-gap">
+    <form method="post" action="{{ url_for('assign_user_emails', user_id=target.id) }}">
+      <input type="hidden" name="confirmation_token" value="{{ confirmation_token }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" onclick="return confirm('Assign these emails while preserving existing owners?')">Confirm secure assignment</button>
+    </form>
+    <a class="btn" href="{{ url_for('user_detail', user_id=target.id) }}">Cancel</a>
+  </div>
+</section>
+{% endblock %}

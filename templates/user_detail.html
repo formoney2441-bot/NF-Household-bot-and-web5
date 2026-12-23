@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }} · Users{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">User Profile</p><h1>{{ target.full_name }} <span class="muted">@{{ target.username }}</span></h1><p class="page-subtitle">Created: <strong>{{ target.created_at or 'N/A' }}</strong></p></div>
+  <div class="actions">
+    <span class="badge {{ target.status }}">{{ target.status }}</span>
+    <a class="btn" href="{{ url_for('users_page') }}">← Back to Users</a>
+    <a class="btn" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+  </div>
+</header>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Account Control</h2></div>
+    <div class="button-row">
+      {% if target.id is number %}
+      {# Telegram user #}
+      {% for s in ['active','pending','blocked','rejected'] %}
+      <form method="post" action="{{ url_for('update_user_status', user_id=target.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="status" value="{{ s }}"><button class="btn {% if target.status==s %}btn-primary{% endif %}">{{ s|title }}</button></form>
+      {% endfor %}
+      {% else %}
+      {# Web user #}
+      {% for s in ['approved','pending'] %}
+      <form method="post" action="{{ url_for('update_user_status', user_id=target.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="status" value="{{ s }}"><button class="btn {% if target.status==s %}btn-primary{% endif %}">{{ s|title }}</button></form>
+      {% endfor %}
+      {% endif %}
+    </div>
+    {% if current_user.role == 'super_admin' and target.role != 'super_admin' %}
+    <form method="post" action="{{ url_for('update_user_role', user_id=target.id) }}" class="inline-form top-gap">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <select name="role"><option value="user" {% if target.role=='user' %}selected{% endif %}>User</option><option value="admin" {% if target.role=='admin' %}selected{% endif %}>Admin</option></select>
+      <button class="btn">Update Role</button>
+    </form>
+    {% endif %}
+    {% if target.role != 'super_admin' %}
+    <form method="post" action="{{ url_for('delete_user_route', user_id=target.id) }}" class="top-gap" onsubmit="return confirm('Permanently remove this user and all their email assignments?')">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-danger btn-small" type="submit">❌ Remove User Account</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Assign Emails</h2><span class="muted">both Telegram and web users</span></div>
+    <form method="post" action="{{ url_for('assign_user_emails', user_id=target.id) }}" class="form-grid">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label>Expiry Duration
+        <select name="expiry_duration" data-expiry-duration>
+          <option value="30">1 month (30 days)</option>
+          <option value="60">2 months (60 days)</option>
+          <option value="90">3 months (90 days)</option>
+          <option value="180">6 months (180 days)</option>
+          <option value="custom_months">Custom months</option>
+          <option value="custom_date">Custom date</option>
+        </select>
+      </label>
+      <label data-custom-months hidden>Custom Months
+        <input type="number" name="custom_months" min="1" max="24" value="1" placeholder="1-24">
+      </label>
+      <label data-custom-date hidden>Custom Date
+        <input type="date" name="expiry_date" value="{{ default_expiry }}">
+      </label>
+      <label class="full">Emails<textarea name="emails" rows="5" placeholder="Paste emails here"></textarea></label>
+      <button class="btn btn-primary">Assign Emails</button>
+    </form>
+  </div>
+</section>
+
+{% if target.id is not number %}
+<section class="panel">
+  <div class="panel-head"><h2>Reset Web Password</h2><span class="muted">username and assignments are preserved</span></div>
+  <form method="post" action="{{ url_for('reset_web_user_password', user_id=target.id) }}" class="form-grid form-medium">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <label>New Password
+      <input type="password" name="new_password" minlength="8" required>
+      <small class="muted">At least 8 characters with uppercase, lowercase, digit, and special character.</small>
+    </label>
+    <label>Confirm New Password
+      <input type="password" name="confirm_password" minlength="8" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Reset Password</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head"><h2>Permission Toggles</h2><span class="muted">search categories + API Access</span></div>
+  <div class="permission-grid">
+    {% for key, info in perms.items() %}
+    <label class="toggle-row">
+      <span>{{ info.label }}<small>{{ key }}</small></span>
+      <input class="perm-toggle" data-user="{{ target.id }}" data-key="{{ key }}" type="checkbox" {% if info.enabled %}checked{% endif %}>
+      <i></i>
+    </label>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Bulk Remove</h2><span class="muted">paste emails</span></div>
+    <form method="post" action="{{ url_for('bulk_remove_user_emails', user_id=target.id) }}" class="form-grid" onsubmit="return confirm('Remove all listed emails from this user?')">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label class="full">Emails to remove<textarea name="emails" rows="6" placeholder="old1@example.com&#10;old2@example.com"></textarea></label>
+      <button class="btn btn-danger">Remove Listed Emails</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Bulk Expiry Editor</h2><span class="muted">same date or per-line date</span></div>
+    <form method="post" action="{{ url_for('bulk_update_user_expiry', user_id=target.id) }}" class="form-grid">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label>Shared Expiry Date
+        <input type="date" name="expiry_date" value="{{ default_expiry }}" id="bulk-expiry-input">
+        <div class="quick-presets">
+          <button type="button" class="btn btn-pill" data-quick-days="30" data-target-input="#bulk-expiry-input">+30d</button>
+          <button type="button" class="btn btn-pill" data-quick-days="60" data-target-input="#bulk-expiry-input">+60d</button>
+          <button type="button" class="btn btn-pill" data-quick-days="90" data-target-input="#bulk-expiry-input">+90d</button>
+        </div>
+      </label>
+      <label>Mode<select name="mode"><option value="shared">Use selected date for all pasted emails</option><option value="per_line">Read email + date from each line</option></select></label>
+      <label class="full">Emails / Lines<textarea name="emails" rows="6" placeholder="Method 1: paste emails only&#10;abc@example.com&#10;xyz@example.com&#10;&#10;Method 2: per-line mode&#10;abc@example.com 2026-07-15&#10;xyz@example.com -> 15-07-2026"></textarea></label>
+      <button class="btn btn-primary">Update Expiry</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Replace Emails</h2><span class="muted">preserves old expiry date</span></div>
+  <form method="post" action="{{ url_for('replace_user_emails', user_id=target.id) }}" class="form-grid">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <label class="full">Replacement pairs<textarea name="replacements" rows="5" placeholder="old@example.com -> new@example.com&#10;old2@example.com new2@example.com"></textarea></label>
+      <label class="check-row"><input type="checkbox" name="override" value="1"> Assign replacement anyway if the new email is already assigned (existing owners are preserved)</label>
+    <button class="btn">Replace Emails</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Assigned Emails</h2><span>{{ emails|length }} total · date-wise</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Email</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for row in emails %}
+      <tr>
+        <td><code>{{ row.email_norm }}</code></td>
+        <td>
+          <form method="post" action="{{ url_for('update_assignment_expiry', assignment_id=row.id) }}" class="inline-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="date" name="expiry_date" value="{{ row.expiry_date }}"><button class="btn btn-small">Save</button>
+          </form>
+        </td>
+        <td><span class="badge {{ row.status }}">{{ row.status|capitalize }} · {{ row.expiry_date or 'N/A' }}</span></td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('renew_assignment', assignment_id=row.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="btn btn-small">Renew 30d</button></form>
+          <form method="post" action="{{ url_for('remove_assignment', assignment_id=row.id) }}" onsubmit="return confirm('Remove this email?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="btn btn-small btn-danger">Remove</button></form>
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="muted">No emails assigned.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Recent User Searches</h2></div>
+  <div class="table-wrap"><table><thead><tr><th>Email</th><th>Category</th><th>Status</th><th>Fetch</th><th>Time</th></tr></thead><tbody>
+    {% for s in searches %}<tr><td>{{ s.email }}</td><td>{{ s.category }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ '%.2f'|format(s.fetch_time or 0) }}s</td><td>{{ s.created_at }}</td></tr>{% else %}<tr><td colspan="5" class="muted">No searches.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-expiry-duration]').forEach(function (select) {
+    function updateExpiryFields() {
+      var form = select.form;
+      var months = form.querySelector('[data-custom-months]');
+      var date = form.querySelector('[data-custom-date]');
+      var customMonths = select.value === 'custom_months';
+      var customDate = select.value === 'custom_date';
+      months.hidden = !customMonths;
+      date.hidden = !customDate;
+      months.querySelector('input').required = customMonths;
+      date.querySelector('input').required = customDate;
+    }
+    select.addEventListener('change', updateExpiryFields);
+    updateExpiryFields();
+  });
+</script>
+{% endblock %}

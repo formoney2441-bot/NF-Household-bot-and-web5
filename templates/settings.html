@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">System</p><h1>Settings</h1><p class="page-subtitle">Manage lightweight application overrides and export a full data snapshot.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('download_data') }}">⬇️ Download Data ZIP</a>
+</header>
+<section class="panel">
+  <form method="post" class="settings-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <input name="key" placeholder="setting_key" required>
+    <input name="value" placeholder="value">
+    <button class="btn btn-primary">Save</button>
+  </form>
+  <div class="table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Updated</th></tr></thead><tbody>
+    {% for s in settings %}<tr><td>{{ s.key }}</td><td>{{ s.value }}</td><td>{{ s.updated_at }}</td></tr>{% else %}<tr><td colspan="3" class="empty-state"><span class="empty-icon">⚙</span><strong>No custom settings</strong>Use the form above to add an application override.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

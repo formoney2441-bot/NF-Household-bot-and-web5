@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Emails · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">Assignments</p><h1>Email Management</h1><p class="page-subtitle">Keep ownership, expiry dates, and renewal actions in sync.</p></div><div class="actions"><a class="btn" href="{{ url_for('dashboard') }}">← Back to Dashboard</a><a class="btn btn-primary" href="{{ url_for('renewals_page') }}">View renewals →</a></div></header>
+
+<section class="panel">
+  <form class="toolbar" method="get">
+    <input name="q" value="{{ q }}" placeholder="Search email/user">
+    <select name="filter">
+      <option value="all" {% if filter_key=='all' %}selected{% endif %}>All</option>
+      <option value="active" {% if filter_key=='active' %}selected{% endif %}>Active</option>
+      <option value="expired" {% if filter_key=='expired' %}selected{% endif %}>Expired</option>
+      <option value="tomorrow" {% if filter_key=='tomorrow' %}selected{% endif %}>Expiring Tomorrow</option>
+      <option value="next7" {% if filter_key=='next7' %}selected{% endif %}>Next 7 Days</option>
+    </select>
+    <button class="btn">Filter</button>
+  </form>
+
+  <form id="bulk-emails-form" method="post" action="{{ url_for('bulk_email_action') }}" class="toolbar bulk-toolbar">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <select name="bulk_action" required>
+      <option value="">Bulk action</option>
+      <option value="remove">Remove selected</option>
+      <option value="renew">Renew selected +30 days</option>
+      <option value="expiry">Set selected expiry</option>
+    </select>
+    <input type="date" name="bulk_expiry_date" id="bulk-email-expiry-date">
+    <div class="quick-presets inline-presets">
+      <button type="button" class="btn btn-pill" data-quick-days="30" data-target-input="#bulk-email-expiry-date">+30d</button>
+      <button type="button" class="btn btn-pill" data-quick-days="60" data-target-input="#bulk-email-expiry-date">+60d</button>
+      <button type="button" class="btn btn-pill" data-quick-days="90" data-target-input="#bulk-email-expiry-date">+90d</button>
+    </div>
+    <button class="btn btn-primary" onclick="return confirm('Apply bulk action to selected emails?')">Apply</button>
+    <span class="muted">Select emails from the table below.</span>
+  </form>
+
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead><tr><th><input type="checkbox" id="select-all-emails"></th><th>Email</th><th>User</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><input type="checkbox" name="assignment_ids" value="{{ row.id }}" form="bulk-emails-form" class="email-select"></td>
+        <td data-label="Email"><code>{{ row.email_norm }}</code></td>
+        <td data-label="User"><a href="{{ url_for('user_detail', user_id=row.user_id) }}">@{{ row.username }}</a><small>{{ row.full_name }}</small></td>
+        <td data-label="Expiry">
+          <form method="post" action="{{ url_for('update_assignment_expiry', assignment_id=row.id) }}" class="inline-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="date" name="expiry_date" value="{{ row.expiry_date }}"><button class="btn btn-small">Save</button>
+          </form>
+        </td>
+        <td data-label="Status"><span class="badge {{ row.status }}">{{ row.status|capitalize }} · {{ row.expiry_date or 'N/A' }}</span></td>
+        <td data-label="Actions" class="actions">
+          <form method="post" action="{{ url_for('renew_assignment', assignment_id=row.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="btn btn-small">Renew</button></form>
+          <form method="post" action="{{ url_for('remove_assignment', assignment_id=row.id) }}" onsubmit="return confirm('Remove this email?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="btn btn-small btn-danger">Remove</button></form>
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="muted">No emails found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

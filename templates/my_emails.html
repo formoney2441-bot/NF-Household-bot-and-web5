@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}My Emails · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head page-animate">
+  <div><p class="eyebrow">Your Accounts</p><h1>My Emails & Expiry Calendar</h1></div>
+  <a class="btn" href="{{ url_for('search_page') }}">🔍 Search</a>
+</header>
+
+<section class="stat-grid page-animate stagger-1">
+  <div class="stat-card"><small>Total Assigned</small><strong>{{ emails|length }}</strong></div>
+  <div class="stat-card good"><small>Active</small><strong>{{ emails|selectattr('status','equalto','active')|list|length }}</strong></div>
+  <div class="stat-card danger"><small>Expired</small><strong>{{ emails|selectattr('status','equalto','expired')|list|length }}</strong></div>
+  <div class="stat-card warn"><small>This Month Expiring</small><strong>{{ month_count }}</strong></div>
+</section>
+
+<section class="panel page-animate stagger-2">
+  <div class="panel-head">
+    <div>
+      <h2>{{ current_month.strftime('%B %Y') }}</h2>
+      <p class="muted tiny-copy">Tap/click any date to see emails expiring that day.</p>
+    </div>
+    <div class="button-row">
+      <a class="btn btn-small" href="{{ url_for('my_emails_page', month=prev_month) }}">← Prev</a>
+      <a class="btn btn-small" href="{{ url_for('my_emails_page') }}">Today</a>
+      <a class="btn btn-small" href="{{ url_for('my_emails_page', month=next_month) }}">Next →</a>
+    </div>
+  </div>
+  <div class="calendar-grid calendar-head">
+    <strong>Mon</strong><strong>Tue</strong><strong>Wed</strong><strong>Thu</strong><strong>Fri</strong><strong>Sat</strong><strong>Sun</strong>
+  </div>
+  <div class="calendar-wrap clickable-calendar">
+    {% for week in weeks %}
+      {% for cell in week %}
+      <button type="button"
+              class="calendar-cell calendar-day-btn {% if not cell.in_month %}muted-cell{% endif %} {% if cell.is_today %}today-cell{% endif %} {% if cell.emails %}has-mails{% endif %}"
+              data-date="{{ cell.date_str }}"
+              data-mails='{{ cell.emails_json|tojson }}'
+              aria-label="Check emails expiring on {{ cell.date_str }}">
+        <div class="cal-topline">
+          <span class="cal-date">{{ cell.date.day }}</span>
+          {% if cell.is_today %}<span class="today-pill">Today</span>{% endif %}
+        </div>
+        {% if cell.emails %}
+          <span class="cal-count">{{ cell.emails|length }} expiring</span>
+          <div class="cal-mails">
+            {% for mail in cell.emails[:3] %}<small>{{ mail.email_norm }}</small>{% endfor %}
+            {% if cell.emails|length > 3 %}<small>+{{ cell.emails|length - 3 }} more</small>{% endif %}
+          </div>
+        {% else %}
+          <span class="cal-empty">No expiry</span>
+        {% endif %}
+      </button>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel page-animate stagger-3">
+  <div class="panel-head"><h2>All Emails — date-wise order</h2><span>{{ emails|length }} total</span></div>
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead><tr><th>Email</th><th>Expiry Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in emails %}
+        <tr>
+          <td data-label="Email"><code>{{ row.email_norm }}</code></td>
+          <td data-label="Expiry Date">{{ row.expiry_date }}</td>
+          <td data-label="Status"><span class="badge {{ row.status }}">{{ row.status|capitalize }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">No emails assigned yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="calendar-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="calendar-modal-title">
+    <button class="modal-close" type="button" data-close-calendar>×</button>
+    <p class="eyebrow">Expiry Details</p>
+    <h2 id="calendar-modal-title">Selected date</h2>
+    <div id="calendar-modal-body" class="modal-list"></div>
+  </div>
+</div>
+{% endblock %}

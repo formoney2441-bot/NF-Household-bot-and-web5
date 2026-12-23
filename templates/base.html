@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  {% if current_user %}
+  <button class="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+  <div class="sidebar-backdrop"></div>
+  {% endif %}
+  <div class="app-shell">
+    {% if current_user %}
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span></span></div>
+        <div>
+          <strong>{{ app_name }}</strong>
+          <small>Operations workspace</small>
+        </div>
+      </div>
+      <nav>
+        <span class="nav-section-label">Workspace</span>
+        {% if is_admin_user %}<a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"><b>01</b><span>Dashboard</span></a>{% endif %}
+        <a href="{{ url_for('search_page') }}" class="nav-link {% if request.endpoint == 'search_page' %}active{% endif %}"><b>02</b><span>Search inbox</span></a>
+        {% if not is_admin_user %}<a href="{{ url_for('my_emails_page') }}" class="nav-link {% if request.endpoint == 'my_emails_page' %}active{% endif %}"><b>03</b><span>My emails</span></a>{% endif %}
+        {% if is_admin_user %}<span class="nav-section-label">Administration</span><a href="{{ url_for('users_page') }}" class="nav-link {% if request.endpoint in ['users_page','user_detail'] %}active{% endif %}"><b>04</b><span>Users</span></a>{% endif %}
+        {% if is_admin_user %}<a href="{{ url_for('emails_page') }}" class="nav-link {% if request.endpoint == 'emails_page' %}active{% endif %}"><b>05</b><span>Email assignments</span></a>{% endif %}
+        {% if is_admin_user %}<a href="{{ url_for('renewals_page') }}" class="nav-link {% if request.endpoint == 'renewals_page' %}active{% endif %}"><b>06</b><span>Renewals</span></a>{% endif %}
+        {% if is_admin_user %}<a href="{{ url_for('logs_page') }}" class="nav-link {% if request.endpoint == 'logs_page' %}active{% endif %}"><b>07</b><span>Audit logs</span></a>{% endif %}
+        {% if is_admin_user %}<a href="{{ url_for('settings_page') }}" class="nav-link {% if request.endpoint == 'settings_page' %}active{% endif %}"><b>08</b><span>Settings</span></a>{% endif %}
+      </nav>
+      <div class="side-user">
+        <span class="status-dot"></span>
+        <div><strong>{{ current_user.username }}</strong><small>{{ current_user.role|replace('_',' ') }}</small></div>
+      </div>
+      <div class="nav-divider"></div>
+        <a href="{{ url_for('profile') }}" class="nav-link utility-link {% if request.endpoint == 'profile' %}active{% endif %}"><b>↗</b><span>Profile</span></a>
+        <a href="{{ url_for('api_guide') }}" class="nav-link utility-link {% if request.endpoint == 'api_guide' %}active{% endif %}"><b>⌘</b><span>API guide</span></a>
+        <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="logout" type="submit">Sign out <span>→</span></button></form>
+    </aside>
+    {% endif %}
+
+    <main class="main {% if not current_user %}auth-main{% endif %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-wrap">
+          {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  {% if current_user and is_admin_user %}
+  <div class="modal-backdrop verification-modal-backdrop" id="verification-permission-modal" aria-hidden="true">
+    <div class="modal-card verification-modal-card" role="dialog" aria-modal="true" aria-labelledby="verification-modal-title" aria-describedby="verification-modal-description">
+      <button class="modal-close-icon" type="button" data-close-verification-modal aria-label="Close modal">✕</button>
+      <div class="verification-modal-badge">
+        <span class="verification-pulse-ring"></span>
+        <span class="verification-badge-icon">🛡️</span>
+      </div>
+      <div class="verification-modal-header">
+        <span class="verification-eyebrow">SECURITY SENSITIVE PERMISSION</span>
+        <h2 id="verification-modal-title">Grant Verification Code Access?</h2>
+        <p id="verification-modal-description">
+          This grants real-time access to <strong>live verification codes &amp; 2FA sign-in links</strong>. Users with this access can authenticate or change credentials on linked services. Only proceed if you completely trust this user.
+        </p>
+      </div>
+      <div class="verification-modal-target-box" id="verification-modal-target-box">
+        <span class="target-box-label">Target Account</span>
+        <strong id="verification-modal-target-name">Selected User</strong>
+      </div>
+      <div class="verification-modal-actions">
+        <button class="btn btn-dark" type="button" data-close-verification-modal>Cancel (Keep Disabled)</button>
+        <button class="btn btn-danger-action" type="button" data-proceed-verification>Authorize &amp; Grant Access <span>→</span></button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="toast-zone"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

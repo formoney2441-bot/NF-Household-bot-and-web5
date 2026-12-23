@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Renewals · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">Expiry Control</p><h1>Renewals</h1><p class="page-subtitle">Stay ahead of expiring assignments and keep customer access uninterrupted.</p></div><div class="actions"><span class="live-pill">Tomorrow: {{ tomorrow }}</span><a class="btn" href="{{ url_for('dashboard') }}">← Back to Dashboard</a></div></header>
+<section class="panel">
+  <div class="panel-head"><div><h2>Users Expiring Tomorrow</h2><p>Renew all assignments for a user in one action.</p></div><span class="badge warn">{{ groups|length }} users</span></div>
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead><tr><th>User</th><th>Email Count</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for group in groups %}
+      <tr><td data-label="User"><a href="{{ url_for('user_detail', user_id=group.user_id) }}">@{{ group.username }}</a><small>{{ group.full_name }}</small></td><td data-label="Email count">{{ group.email_count }}</td><td data-label="Action"><form method="post" action="{{ url_for('renew_user_tomorrow', user_id=group.user_id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="btn btn-primary btn-small">Renew all 30d</button></form></td></tr>
+      {% else %}<tr><td colspan="3" class="empty-state"><span class="empty-icon">✓</span><strong>Nothing due tomorrow</strong>No assignments need renewal right now.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-head"><div><h2>Renewal History</h2><p>Recent renewal actions will appear here.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Email</th><th>User</th><th>Old</th><th>New</th><th>Action</th><th>By</th><th>Time</th></tr></thead><tbody>
+    {% for h in history %}<tr><td>{{ h.email }}</td><td>@{{ h.target_username }}</td><td>{{ h.old_expiry }}</td><td>{{ h.new_expiry }}</td><td>{{ h.action }}</td><td>@{{ h.admin_username }}</td><td>{{ h.created_at }}</td></tr>{% else %}<tr><td colspan="7" class="empty-state"><span class="empty-icon">↻</span><strong>No renewal history</strong>Completed actions will be recorded here.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Search · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">Fast IMAP Search</p><h1>Email Search</h1><p class="page-subtitle">Choose a workflow, paste one or more addresses, and retrieve matching messages securely.</p></div>
+  {% if not is_admin_user %}<a class="btn" href="{{ url_for('my_emails_page') }}">📅 My Emails</a>{% endif %}
+</header>
+
+<section class="search-hero panel">
+  <form id="search-form" class="search-form" method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <p class="search-hint">Search categories are limited by your assigned permissions.</p>
+    <div class="category-grid">
+      {% for key, cat in categories.items() %}
+      <label class="category-card">
+        <input type="radio" name="category" value="{{ key }}" {% if loop.first %}checked{% endif %} {% if not has_perm(cat.permission) %}disabled{% endif %}>
+        <span>{{ cat.icon }}</span><strong>{{ cat.label }}</strong>
+      </label>
+      {% endfor %}
+    </div>
+    <label class="full">Emails <small>Paste one or many emails</small><textarea name="emails" rows="7" placeholder="abc@example.com&#10;xyz@example.com"></textarea></label>
+    <button class="btn btn-primary btn-glow" type="submit">Execute Search</button>
+  </form>
+  <div id="scanner" class="scanner hidden"><span></span></div>
+</section>
+
+<section class="results-grid" id="results"></section>
+{% endblock %}

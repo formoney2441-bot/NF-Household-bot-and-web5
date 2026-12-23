@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create Account · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="auth-card glow-card">
+  <div class="auth-logo">+</div>
+  <p class="eyebrow">Get started</p><h1>Create your workspace account.</h1>
+  <p>Your Web ID becomes your account identity. After registration, share it with an administrator to request access.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <label>Full name<input name="full_name" required placeholder="Sai"></label>
+    <label>Username<input name="username" required minlength="3" placeholder="Sai123"></label>
+    <label>Telegram User ID (optional)<input name="telegram_id" inputmode="numeric" placeholder="2058821399"></label>
+    <label>Password
+      <div class="password-wrap">
+        <input type="password" name="password" required minlength="8" placeholder="At least 8 chars (upper, lower, digit, symbol)" autocomplete="new-password">
+        <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" title="Toggle password visibility">
+          <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </label>
+    <label>Confirm password
+      <div class="password-wrap">
+        <input type="password" name="confirm_password" required minlength="8" placeholder="Confirm your password" autocomplete="new-password">
+        <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" title="Toggle password visibility">
+          <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </label>
+    <button class="btn btn-primary" type="submit">Create account</button>
+  </form>
+  <p class="muted center">Already have account? <a href="{{ url_for('login') }}">Login</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="hero-kicker"><span class="pulse"></span> Live control room</div>
+  <header class="page-head">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p class="page-subtitle">A clear view of account health, email coverage, and the latest operator activity. Click any metric to inspect.</p>
+    </div>
+    <div class="hero-actions">
+      <span class="live-pill"><span class="pulse"></span> Real-time Live</span>
+    </div>
+  </header>
+</section>
+
+<section class="stat-grid" id="stat-grid">
+  <div class="stat-card clickable-card" data-metric="total_users" data-href="{{ url_for('users_page', status='all') }}" tabindex="0" role="button" aria-label="View Total Users">
+    <div class="stat-card-top"><small>Total Users</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="total_users">{{ stats.total_users }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Unique accounts</span><span class="view-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card hot clickable-card" data-metric="pending_users" data-href="{{ url_for('users_page', status='pending') }}" tabindex="0" role="button" aria-label="View Pending Users">
+    <div class="stat-card-top"><small>Pending Users</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="pending_users">{{ stats.pending_users }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Needs review</span><span class="view-chip hot-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card clickable-card" data-metric="total_emails" data-href="{{ url_for('emails_page', filter='all') }}" tabindex="0" role="button" aria-label="View Total Emails">
+    <div class="stat-card-top"><small>Total Emails</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="total_emails">{{ stats.total_emails }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Assigned records</span><span class="view-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card good clickable-card" data-metric="active_emails" data-href="{{ url_for('emails_page', filter='active') }}" tabindex="0" role="button" aria-label="View Active Emails">
+    <div class="stat-card-top"><small>Active Emails</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="active_emails">{{ stats.active_emails }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Currently available</span><span class="view-chip good-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card danger clickable-card" data-metric="expired_emails" data-href="{{ url_for('emails_page', filter='expired') }}" tabindex="0" role="button" aria-label="View Expired Emails">
+    <div class="stat-card-top"><small>Expired</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="expired_emails">{{ stats.expired_emails }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Requires renewal</span><span class="view-chip danger-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card warn clickable-card" data-metric="tomorrow_emails" data-href="{{ url_for('emails_page', filter='tomorrow') }}" tabindex="0" role="button" aria-label="View Expiring Tomorrow Emails">
+    <div class="stat-card-top"><small>Expiring Tomorrow</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="tomorrow_emails">{{ stats.tomorrow_emails }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Plan ahead</span><span class="view-chip warn-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card clickable-card" data-metric="next7_emails" data-href="{{ url_for('emails_page', filter='next7') }}" tabindex="0" role="button" aria-label="View Next 7 Days Emails">
+    <div class="stat-card-top"><small>Next 7 Days</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="next7_emails">{{ stats.next7_emails }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Upcoming workload</span><span class="view-chip">Inspect</span></div>
+  </div>
+
+  <div class="stat-card clickable-card" data-metric="searches_today" data-href="{{ url_for('logs_page') }}" tabindex="0" role="button" aria-label="View Searches Today">
+    <div class="stat-card-top"><small>Searches Today</small><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <strong data-stat="searches_today">{{ stats.searches_today }}</strong>
+    <div class="stat-card-bottom"><span class="metric-note">Audit activity</span><span class="view-chip">Inspect</span></div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Live Activity Feed</h2>
+        <p class="panel-subtitle">Real-time authentication and user query telemetry.</p>
+      </div>
+      <span class="scanner-dot"></span>
+    </div>
+    <div id="live-feed" class="activity-feed timeline">
+      {% for event in stats.recent_events %}
+      <div class="activity-item"><span>{{ event.created_at[11:19] if event.created_at|length >= 19 else event.created_at }}</span>{{ event.message }}</div>
+      {% else %}<p class="muted">No activity recorded yet.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>System Health</h2>
+        <p class="panel-subtitle">Core engine &amp; operational integrations.</p>
+      </div>
+    </div>
+    <div class="system-list">
+      <div class="system-row-clickable" id="btn-open-imap-diag" tabindex="0" role="button" title="Click for IMAP details">
+        <div>
+          <span class="health-label">IMAP Gateway</span>
+          <small class="muted">Incoming mail polling</small>
+        </div>
+        <strong class="{{ 'ok' if stats.imap_ready else 'bad' }}">{{ 'Ready (SSL 993)' if stats.imap_ready else 'Missing env vars' }} <span class="card-arrow">↗</span></strong>
+      </div>
+      <div>
+        <div>
+          <span>Database Snapshot</span>
+          <small class="muted">Full backup archive</small>
+        </div>
+        <a class="btn btn-small" href="{{ url_for('download_data') }}">Download ZIP ⬇</a>
+      </div>
+      <div>
+        <div>
+          <span>Real-time Sync</span>
+          <small class="muted">Auto 10s telemetry heartbeat</small>
+        </div>
+        <strong class="ok">Active</strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Recent Searches</h2>
+      <p class="panel-subtitle">Latest authentication code requests across Web and Telegram.</p>
+    </div>
+    <a class="tiny-link" href="{{ url_for('logs_page') }}">View full audit log →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Target Email</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Fetch Latency</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="dashboard-recent-searches">
+      {% for item in stats.recent_searches %}
+        <tr>
+          <td><strong>{{ item.display_name }}</strong><br><small class="muted">@{{ item.username or 'web' }}</small></td>
+          <td><code>{{ item.email }}</code></td>
+          <td><span class="category-pill">{{ item.category }}</span></td>
+          <td><span class="badge {{ item.status }}">{{ item.status }}</span></td>
+          <td>{{ '%.2f'|format(item.fetch_time or 0) }}s</td>
+          <td>{{ item.created_at }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No recent searches recorded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Slide-Over Drill-Down Drawer -->
+<div class="drilldown-backdrop" id="drilldown-backdrop" aria-hidden="true"></div>
+<aside class="drilldown-drawer" id="drilldown-drawer" aria-hidden="true" role="dialog" aria-labelledby="drilldown-title">
+  <div class="drilldown-header">
+    <div class="drilldown-header-info">
+      <div class="drilldown-pre-title">
+        <span class="drilldown-pulse"></span>
+        <span id="drilldown-subtitle">Control Room Inspection</span>
+      </div>
+      <div class="drilldown-title-row">
+        <h2 id="drilldown-title">Details</h2>
+        <span class="drilldown-count-badge" id="drilldown-count">0</span>
+      </div>
+    </div>
+    <button type="button" class="drilldown-close" id="drilldown-close-btn" aria-label="Close drawer">✕</button>
+  </div>
+
+  <div class="drilldown-search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="drilldown-search-input" placeholder="Search within results..." autocomplete="off">
+    <button type="button" class="search-clear-btn" id="drilldown-search-clear" style="display:none;" aria-label="Clear filter">✕</button>
+  </div>
+
+  <div class="drilldown-body" id="drilldown-body">
+    <div class="drilldown-loading">
+      <span class="scanner-dot"></span> Loading live data...
+    </div>
+  </div>
+
+  <div class="drilldown-footer">
+    <a href="#" class="btn btn-primary drilldown-full-link" id="drilldown-full-page-btn">
+      <span>Open Full Management View</span>
+      <span>→</span>
+    </a>
+  </div>
+</aside>
+
+<!-- IMAP Diagnostic Modal -->
+<div class="modal-backdrop" id="imap-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="imap-modal-title">
+    <button class="modal-close-icon" type="button" id="imap-modal-close" aria-label="Close modal">✕</button>
+    <div class="panel-head" style="margin-bottom: 1rem;">
+      <h2 id="imap-modal-title">📡 IMAP Service Diagnostics</h2>
+      <span class="badge {{ 'active' if stats.imap_ready else 'expired' }}">{{ 'ONLINE' if stats.imap_ready else 'OFFLINE' }}</span>
+    </div>
+    <p class="muted" style="margin-bottom: 1.25rem;">Live mail configuration and worker connection state.</p>
+    <div class="diagnostic-grid">
+      <div class="diag-item"><span>Status:</span><strong class="{{ 'ok' if stats.imap_ready else 'bad' }}">{{ 'Configured & Ready' if stats.imap_ready else 'Missing EMAIL_USER / EMAIL_PASS' }}</strong></div>
+      <div class="diag-item"><span>Protocol:</span><strong>IMAP over SSL (Port 993)</strong></div>
+      <div class="diag-item"><span>Worker:</span><strong class="ok">Concurrent Fetch Engine</strong></div>
+      <div class="diag-item"><span>Real-time Listener:</span><strong class="ok">Connected</strong></div>
+    </div>
+    <div class="modal-actions" style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 0.75rem;">
+      <button class="btn btn-primary" type="button" id="imap-modal-ok">Done</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.enableDashboardRefresh = true;</script>{% endblock %}
