@@ -1,0 +1,58 @@
+Gmail Forwarding Bot (Web + Telegram Bot)
+├── .env.example                      # Template with all required and optional configurations
+├── .gitignore                        # Git ignore patterns (.env, *.sqlite3, __pycache__, etc.)
+├── app.py                            # Unified Flask application (web dashboard, auth, REST API)
+├── DEPLOYMENT.md                     # Comprehensive deployment guide (Railway, single-process, memory)
+├── ENV.md                            # Complete environment variables guide and checklist
+├── FILE_TREE.txt                     # Complete project directory structure and file map
+├── Procfile                          # Process definition (web: python app.py for Railway single-service)
+├── QUICK_START.md                    # 5-minute quick launch guide
+├── README.md                         # Main documentation (architecture, features, workflows)
+├── requirements.txt                  # Python dependencies (Flask, pyTelegramBotAPI, etc.)
+├── tg.md                             # Telegram bot overview and feature highlights
+├── TROUBLESHOOTING.md                # Diagnostic steps, error resolutions, and FAQ
+├── WEB_INTEGRATION.md                # Detailed guide for Web-Telegram bidirectional integration
+├── email_bot/                        # Telegram Bot and core backend engine
+│   ├── __init__.py                   # Package initialization
+│   ├── admin_handlers.py             # Admin commands, Email Management panel, replacement flows
+│   ├── api.py                        # External authenticated REST API blueprint (/api/fetch, etc.)
+│   ├── backup.py                     # Automated ZIP backup utility for databases and logs
+│   ├── broadcast.py                  # Admin broadcast messaging system
+│   ├── cache.py                      # Thread-safe in-memory caching
+│   ├── config.py                     # Bot configuration, environment loading, database setup
+│   ├── email_fetcher.py              # IMAP email retrieval, low-memory parsing, threading
+│   ├── emoji.py                      # Emoji mapping (standard and Telegram Premium)
+│   ├── expiry.py                     # Email assignment, expiry tracking, renewal routines
+│   ├── extractors.py                 # Email parsing, OTP/login-code regex extraction
+│   ├── keyboards.py                  # Inline and reply keyboard builders
+│   ├── main.py                       # Bot polling entry point and threading coordinator
+│   ├── messages.py                   # Formatting engine and BotDesign visual templates
+│   ├── permissions.py                # Role-based access control and manageable user scopes
+│   ├── storage.py                    # SQLite DAL, unified account identity layer, WAL concurrency
+│   ├── user_handlers.py              # User commands (/start, /my_accounts), request callbacks
+│   ├── utils.py                      # Helper utilities, rate limiters, logging, notifications
+│   └── web_dispatch.py               # Unified dispatch layer routing operations between TG and Web
+├── static/                           # Web dashboard frontend static assets
+│   ├── css/
+│   │   └── style.css                 # Responsive stylesheet (dark/light themes, glassmorphism)
+│   └── js/
+│       └── app.js                    # Frontend interactivity, toast notifications, modals, presets
+└── templates/                        # Jinja2 HTML templates for Web Dashboard
+    ├── api_guide.html                # Interactive API documentation and code examples
+    ├── base.html                     # Base layout (navigation sidebar, headers, theme toggles)
+    ├── confirm_override.html         # Duplicate email assignment override warning modal
+    ├── dashboard.html                # Super-admin overview (metrics, quick stats, active users)
+    ├── emails.html                   # Email management table (ownership, expiries, inline renewals)
+    ├── error.html                    # Generic error page (404, 403, 500)
+    ├── home.html                     # Landing page for authenticated users
+    ├── login.html                    # User/admin authentication login form (rate-limited)
+    ├── logs.html                     # Real-time access and security audit log viewer
+    ├── my_emails.html                # User self-service assigned email viewer
+    ├── profile.html                  # User profile, password management, Telegram linking, API keys
+    ├── register.html                 # Web account registration form (password policy enforced)
+    ├── renewals.html                 # Expiring emails table and bulk renewal controls
+    ├── search.html                   # Global cross-backend user and email search engine
+    ├── settings.html                 # System settings, persistent toggles, configuration
+    ├── splash.html                   # Public welcome / landing page
+    ├── user_detail.html              # Comprehensive user management and email assignment interface
+    └── users.html                    # User directory (status filters, unified identity indicators)

@@ -1,0 +1,4 @@
+pyTelegramBotAPI==4.34.0
+python-dotenv==1.2.2
+pytz
+Flask>=3.0,<4.0
